@@ -39,8 +39,15 @@ alias commit='git commit'
 alias commitm='git commit -m'
 
 # A function, not an alias: zsh-syntax-highlighting can't statically resolve
-# ${EDITOR:-nvim} to a command and would mark the whole alias as unknown (red).
-zshconf() { ${EDITOR:-nvim} "$HOME/.zshrc"; }
+# $EDITOR to a command and would mark the whole alias as unknown (red).
+# Falls back to nvim, or vi when nvim isn't installed.
+zshconf() {
+  local editor=$EDITOR
+  if [[ -z $editor ]]; then
+    if command -v nvim >/dev/null 2>&1; then editor=nvim; else editor=vi; fi
+  fi
+  $editor "$HOME/.zshrc"
+}
 
 alias compose='docker compose'
 alias cup='docker compose up'
@@ -221,14 +228,16 @@ help_aliases() {
   local NC='\033[0m'
 
   echo -e "\n${BLUE}=== File & Directory Management ===${NC}"
-  echo -e "${GREEN}ls${NC}       → Uses lsd (modern ls alternative)"
-  echo -e "${GREEN}la${NC}       → lsd -a (show hidden files)"
-  echo -e "${GREEN}ll${NC}       → lsd -l (long format)"
-  echo -e "${GREEN}lla${NC}      → lsd -la (all files, long format)"
-  echo -e "${GREEN}lr${NC}       → lsd -R (recursive)"
-  echo -e "${GREEN}lar${NC}      → lsd -aR (show hidden files, recursive)"
-  echo -e "${GREEN}llr${NC}      → lsd -lR (long format, recursive)"
-  echo -e "${GREEN}llar${NC}     → lsd -laR (all files, long format, recursive)"
+  if command -v lsd >/dev/null 2>&1; then
+    echo -e "${GREEN}ls${NC}       → Uses lsd (modern ls alternative)"
+    echo -e "${GREEN}la${NC}       → lsd -a (show hidden files)"
+    echo -e "${GREEN}ll${NC}       → lsd -l (long format)"
+    echo -e "${GREEN}lla${NC}      → lsd -la (all files, long format)"
+    echo -e "${GREEN}lr${NC}       → lsd -R (recursive)"
+    echo -e "${GREEN}lar${NC}      → lsd -aR (show hidden files, recursive)"
+    echo -e "${GREEN}llr${NC}      → lsd -lR (long format, recursive)"
+    echo -e "${GREEN}llar${NC}     → lsd -laR (all files, long format, recursive)"
+  fi
   echo -e "${GREEN}..${NC}       → cd .. (move up one directory)"
   echo -e "${GREEN}..2${NC}      → cd ../.. (move up two directories)"
   echo -e "${GREEN}..3${NC}      → cd ../../.. (move up three directories)"
@@ -260,9 +269,11 @@ help_aliases() {
   echo -e "${GREEN}clogs${NC}    → docker compose logs (show logs from containers)"
 
   echo -e "\n${BLUE}=== Text Editor & Shell Configuration ===${NC}"
-  echo -e "${GREEN}vi${NC}       → nvim (use Neovim instead of vi)"
-  echo -e "${GREEN}vim${NC}      → nvim (use Neovim instead of vim)"
-  echo -e "${GREEN}zshconf${NC}  → \${EDITOR:-nvim} \$HOME/.zshrc (edit the Zsh configuration file)"
+  if command -v nvim >/dev/null 2>&1; then
+    echo -e "${GREEN}vi${NC}       → nvim (use Neovim instead of vi)"
+    echo -e "${GREEN}vim${NC}      → nvim (use Neovim instead of vim)"
+  fi
+  echo -e "${GREEN}zshconf${NC}  → \$EDITOR (else nvim, else vi) \$HOME/.zshrc (edit the Zsh configuration file)"
 
   echo -e "\n${BLUE}=== Custom Functions ===${NC}"
   echo -e "${YELLOW}repo <name>${NC}                              → Create a new directory, enter it, and initialize a Git repo"
@@ -272,6 +283,13 @@ help_aliases() {
   echo -e "${YELLOW}lsbranches [--fetch] [path]${NC}              → List the current branch and origin status of every Git repo in a directory"
   echo -e "${YELLOW}initial_git${NC}                              → Initialize Git repo and commit all current files as 'initial'"
   echo -e "${YELLOW}init_python <version> [venv_path] [file]${NC} → Generate mise.toml with Python and venv config"
+
+  # Defined by git/.gitconfig.setup.sh, only when the git module is installed
+  if typeset -f setup_git_personal >/dev/null; then
+    echo -e "\n${BLUE}=== Git Identity Setup ===${NC}"
+    echo -e "${YELLOW}setup_git_personal <path>${NC}                → Use the personal Git identity for repos under <path>"
+    echo -e "${YELLOW}setup_git_personal_here${NC}                  → Use the personal Git identity for repos under the current directory"
+  fi
 
   echo -e "\n${RED}Usage:${NC} Run ${GREEN}help_aliases${NC} to display this list again."
 }
