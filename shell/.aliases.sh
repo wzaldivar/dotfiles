@@ -49,10 +49,12 @@ zshconf() {
   $editor "$HOME/.zshrc"
 }
 
-alias compose='docker compose'
-alias cup='docker compose up'
-alias cdown='docker compose down'
-alias clogs='docker compose logs'
+if command -v docker >/dev/null 2>&1; then
+  alias compose='docker compose'
+  alias cup='docker compose up'
+  alias cdown='docker compose down'
+  alias clogs='docker compose logs'
+fi
 
 repo() {
   local RED='\033[0;31m'
@@ -206,6 +208,11 @@ init_python() {
     return 1
   fi
 
+  if ! command -v mise >/dev/null 2>&1; then
+    echo "Error: mise is not installed" >&2
+    return 1
+  fi
+
   {
     echo "[tools]"
     echo "python = \"$py_version\""
@@ -262,11 +269,13 @@ help_aliases() {
   echo -e "${GREEN}commit${NC}   → git commit (commit changes)"
   echo -e "${GREEN}commitm${NC}  → git commit -m (commit changes with a message)"
 
-  echo -e "\n${BLUE}=== Docker Shortcuts ===${NC}"
-  echo -e "${GREEN}compose${NC}  → docker compose (base command for Docker Compose)"
-  echo -e "${GREEN}cup${NC}      → docker compose up (start containers and attach to their output)"
-  echo -e "${GREEN}cdown${NC}    → docker compose down (stop and remove containers and networks)"
-  echo -e "${GREEN}clogs${NC}    → docker compose logs (show logs from containers)"
+  if command -v docker >/dev/null 2>&1; then
+    echo -e "\n${BLUE}=== Docker Shortcuts ===${NC}"
+    echo -e "${GREEN}compose${NC}  → docker compose (base command for Docker Compose)"
+    echo -e "${GREEN}cup${NC}      → docker compose up (start containers and attach to their output)"
+    echo -e "${GREEN}cdown${NC}    → docker compose down (stop and remove containers and networks)"
+    echo -e "${GREEN}clogs${NC}    → docker compose logs (show logs from containers)"
+  fi
 
   echo -e "\n${BLUE}=== Text Editor & Shell Configuration ===${NC}"
   if command -v nvim >/dev/null 2>&1; then
@@ -282,7 +291,9 @@ help_aliases() {
   echo -e "${YELLOW}groot${NC}                                    → Go to current Git repository root directory"
   echo -e "${YELLOW}lsbranches [--fetch] [path]${NC}              → List the current branch and origin status of every Git repo in a directory"
   echo -e "${YELLOW}initial_git${NC}                              → Initialize Git repo and commit all current files as 'initial'"
-  echo -e "${YELLOW}init_python <version> [venv_path] [file]${NC} → Generate mise.toml with Python and venv config"
+  if command -v mise >/dev/null 2>&1; then
+    echo -e "${YELLOW}init_python <version> [venv_path] [file]${NC} → Generate mise.toml with Python and venv config"
+  fi
 
   # Defined by git/.gitconfig.setup.sh, only when the git module is installed
   if typeset -f setup_git_personal >/dev/null; then
